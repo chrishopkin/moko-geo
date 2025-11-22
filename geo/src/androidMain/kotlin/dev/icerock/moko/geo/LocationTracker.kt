@@ -16,7 +16,9 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import dev.icerock.moko.permissions.Permission
+import dev.icerock.moko.permissions.PermissionState
 import dev.icerock.moko.permissions.PermissionsController
+import dev.icerock.moko.permissions.location.COARSE_LOCATION
 import dev.icerock.moko.permissions.location.LOCATION
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -124,12 +126,20 @@ actual class LocationTracker(
     }
 
     @SuppressLint("MissingPermission")
-    actual suspend fun startTracking() {
-        permissionsController.providePermission(Permission.LOCATION)
-        // if permissions request failed - execution stops here
+    actual suspend fun startTracking(): Boolean {
+        runCatching {
+            permissionsController.providePermission(Permission.LOCATION)
+        }
 
-        isStarted = true
-        locationProviderClient?.requestLocationUpdates(locationRequest, this, null)
+        // If at least COARSE_LOCATION is granted, strat location updates
+        if (permissionsController.getPermissionState(Permission.COARSE_LOCATION) == PermissionState.Granted) {
+            isStarted = true
+            locationProviderClient?.requestLocationUpdates(locationRequest, this, null)
+
+            return true
+        }
+
+        return false
     }
 
     actual fun stopTracking() {

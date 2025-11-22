@@ -5,7 +5,9 @@
 package dev.icerock.moko.geo
 
 import dev.icerock.moko.permissions.Permission
+import dev.icerock.moko.permissions.PermissionState
 import dev.icerock.moko.permissions.PermissionsController
+import dev.icerock.moko.permissions.location.COARSE_LOCATION
 import dev.icerock.moko.permissions.location.LOCATION
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,11 +38,19 @@ actual class LocationTracker(
         desiredAccuracy = accuracy
     }
 
-    actual suspend fun startTracking() {
-        permissionsController.providePermission(Permission.LOCATION)
-        // if permissions request failed - execution stops here
+    actual suspend fun startTracking(): Boolean {
+        runCatching {
+            permissionsController.providePermission(Permission.LOCATION)
+        }
 
-        locationManager.startUpdatingLocation()
+        // If at least COARSE_LOCATION is granted, strat location updates
+        if (permissionsController.getPermissionState(Permission.COARSE_LOCATION) == PermissionState.Granted) {
+            locationManager.startUpdatingLocation()
+
+            return true
+        }
+
+        return false
     }
 
     actual fun stopTracking() {
